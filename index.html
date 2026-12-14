@@ -1,0 +1,625 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RUN GACHA</title>
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #101210;
+    color: white;
+    font-family: Arial, sans-serif;
+}
+
+.container {
+    max-width: 480px;
+    margin: auto;
+    padding: 24px;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #333;
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: 900;
+    font-style: italic;
+}
+
+.green {
+    color: #d4ff3f;
+}
+
+.hero {
+    text-align: center;
+    padding: 28px 0 10px;
+}
+
+h1 {
+    font-size: 43px;
+    line-height: 1.15;
+    letter-spacing: -2px;
+    margin: 16px 0;
+}
+
+p {
+    color: #a5aaa0;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.caption {
+    color: #a5aaa0;
+    font-size: 11px;
+    letter-spacing: 2px;
+}
+
+.ball-area {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 220px;
+    background: radial-gradient(
+        ellipse, #d4ff3f18, transparent 70%
+    );
+}
+
+.ball {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    background: linear-gradient(
+        #d4ff3f 48%,
+        #222 49%,
+        #333 100%
+    );
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 85px;
+    font-weight: 900;
+    color: #111;
+    box-shadow: 0 0 40px #d4ff3f22;
+    transform: rotate(-15deg);
+}
+
+.shake {
+    animation: shake 0.5s infinite;
+}
+
+@keyframes shake {
+    0%,100% { transform: rotate(-15deg); }
+    50% { transform: rotate(25deg) scale(1.08); }
+}
+
+.location {
+    background: #20241e;
+    border-radius: 12px;
+    padding: 15px;
+    font-size: 13px;
+    margin-bottom: 22px;
+}
+
+.distances {
+    display: flex;
+    gap: 8px;
+    margin: 12px 0 20px;
+}
+
+button {
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.distance {
+    flex: 1;
+    padding: 15px 0;
+    background: #20241e;
+    border: 1px solid #353b31;
+    color: white;
+    border-radius: 10px;
+    font-weight: bold;
+}
+
+.distance.active {
+    background: #d4ff3f;
+    color: black;
+}
+
+.main-button {
+    width: 100%;
+    padding: 19px;
+    border: none;
+    border-radius: 13px;
+    background: #d4ff3f;
+    color: black;
+    font-size: 18px;
+    font-weight: 900;
+}
+
+.main-button:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+.sub-button {
+    width: 100%;
+    background: #242a20;
+    color: #d4ff3f;
+    border: none;
+    padding: 14px;
+    border-radius: 10px;
+    margin-top: 12px;
+}
+
+#map {
+    height: 340px;
+    width: 100%;
+    border-radius: 15px;
+    margin-top: 20px;
+}
+
+.result {
+    background: #1c211a;
+    border-radius: 16px;
+    padding: 20px;
+    margin-top: 20px;
+    display: none;
+}
+
+.stats {
+    display: flex;
+    gap: 35px;
+}
+
+.stats strong {
+    display: block;
+    font-size: 29px;
+    color: #d4ff3f;
+    margin-top: 8px;
+}
+
+#status {
+    text-align: center;
+    font-size: 13px;
+    color: #a5aaa0;
+    min-height: 24px;
+}
+
+footer {
+    text-align: center;
+    padding: 30px 0;
+    color: #777;
+    font-size: 11px;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+    <div class="logo">
+        RUN<span class="green">GACHA.</span>
+    </div>
+    <span class="caption">EXPLORE</span>
+</header>
+
+<section class="hero">
+    <span class="caption green">
+        YOUR NEXT ADVENTURE
+    </span>
+
+    <h1>
+        달릴 길은<br>
+        <span class="green">운명에 맡겨.</span>
+    </h1>
+
+    <p>
+        매일 같은 길은 그만.<br>
+        오늘은 새로운 길을 달려보세요.
+    </p>
+</section>
+
+<div class="ball-area">
+    <div class="ball" id="ball">?</div>
+</div>
+
+<div class="location" id="location">
+    📍 광주광역시 · 테스트 모드
+</div>
+
+<span class="caption">SELECT DISTANCE</span>
+
+<div class="distances">
+    <button class="distance active"
+        onclick="selectDistance(1,this)">1 KM</button>
+
+    <button class="distance"
+        onclick="selectDistance(3,this)">3 KM</button>
+
+    <button class="distance"
+        onclick="selectDistance(5,this)">5 KM</button>
+
+    <button class="distance"
+        onclick="selectDistance(10,this)">10 KM</button>
+</div>
+
+<button class="main-button" id="drawButton"
+onclick="drawRoute()">
+    ⤨ 러닝 가챠 뽑기
+</button>
+
+<button class="sub-button" onclick="getLocation()">
+    ◎ 내 현재 위치에서 시작하기
+</button>
+
+<button class="sub-button" onclick="resetGwangju()">
+    광주 랜덤 테스트 모드
+</button>
+
+<p id="status">새로운 길, 새로운 하루.</p>
+
+<div class="result" id="result">
+    <span class="caption green">
+        NEW ROUTE UNLOCKED
+    </span>
+
+    <h2 id="routeName">새로운 코스 획득!</h2>
+
+    <div class="stats">
+        <div>
+            <span class="caption">DISTANCE</span>
+            <strong id="routeDistance">0 km</strong>
+        </div>
+        <div>
+            <span class="caption">EST. TIME</span>
+            <strong id="routeTime">0분</strong>
+        </div>
+    </div>
+</div>
+
+<div id="map"></div>
+
+<footer>
+    RUN GACHA © 2026<br><br>
+    RUN DIFFERENT. EXPLORE MORE.
+</footer>
+
+</div>
+
+<script>
+
+let targetDistance = 1;
+let useGPS = false;
+let busy = false;
+
+// 광주광역시 테스트 출발점 후보
+const gwangjuPoints = [
+    [35.1461, 126.9231],
+    [35.1595, 126.8526],
+    [35.1745, 126.9110],
+    [35.1370, 126.9020],
+    [35.1913, 126.8235]
+];
+
+let start = gwangjuPoints[0];
+
+const map = L.map('map').setView(start, 13);
+
+L.tileLayer(
+    'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
+    }
+).addTo(map);
+
+let routeLayer = L.layerGroup().addTo(map);
+
+function selectDistance(km, button) {
+    if (busy) return;
+
+    targetDistance = km;
+
+    document.querySelectorAll('.distance')
+        .forEach(b => b.classList.remove('active'));
+
+    button.classList.add('active');
+
+    document.getElementById('result')
+        .style.display = 'none';
+
+    routeLayer.clearLayers();
+}
+
+function getLocation() {
+    if (busy) return;
+
+    if (!navigator.geolocation) {
+        alert('GPS를 지원하지 않는 기기입니다.');
+        return;
+    }
+
+    document.getElementById('status')
+        .textContent = '현재 위치를 확인하고 있습니다.';
+
+    navigator.geolocation.getCurrentPosition(
+        position => {
+            if (busy) return;
+
+            start = [
+                position.coords.latitude,
+                position.coords.longitude
+            ];
+
+            useGPS = true;
+
+            document.getElementById('location')
+                .textContent = '📍 현재 GPS 위치';
+
+            map.setView(start, 15);
+
+            routeLayer.clearLayers();
+
+            document.getElementById('result')
+                .style.display = 'none';
+
+            L.marker(start)
+                .addTo(routeLayer)
+                .bindPopup('현재 위치');
+
+            document.getElementById('status')
+                .textContent = 'GPS 연결 완료!';
+        },
+        () => {
+            document.getElementById('status')
+                .textContent = '위치 권한을 확인해 주세요.';
+        },
+        {
+            enableHighAccuracy: true,
+            timeout: 15000
+        }
+    );
+}
+
+function resetGwangju() {
+    if (busy) return;
+
+    useGPS = false;
+
+    document.getElementById('location')
+        .textContent = '📍 광주광역시 · 테스트 모드';
+
+    document.getElementById('result')
+        .style.display = 'none';
+
+    routeLayer.clearLayers();
+
+    map.setView([35.1595,126.8526], 12);
+}
+
+function randomDestination(origin, meters, angle) {
+
+    const earth = 6371000;
+
+    const lat = origin[0] * Math.PI / 180;
+    const lng = origin[1] * Math.PI / 180;
+
+    const d = meters / earth;
+
+    const newLat = Math.asin(
+        Math.sin(lat) * Math.cos(d) +
+        Math.cos(lat) * Math.sin(d) * Math.cos(angle)
+    );
+
+    const newLng = lng + Math.atan2(
+        Math.sin(angle) * Math.sin(d) * Math.cos(lat),
+        Math.cos(d) - Math.sin(lat) * Math.sin(newLat)
+    );
+
+    return [
+        newLat * 180 / Math.PI,
+        newLng * 180 / Math.PI
+    ];
+}
+
+async function requestRoute(origin, destination) {
+
+    const coordinates =
+        `${origin[1]},${origin[0]};` +
+        `${destination[1]},${destination[0]}`;
+
+    const url =
+        'https://routing.openstreetmap.de/routed-foot/' +
+        'route/v1/driving/' + coordinates +
+        '?overview=full&geometries=geojson&steps=false';
+
+    const response = await fetch(url, {
+        signal: AbortSignal.timeout(12000)
+    });
+
+    if (!response.ok) {
+        throw new Error('경로 서버 연결 실패');
+    }
+
+    const data = await response.json();
+
+    if (data.code !== 'Ok' || !data.routes?.length) {
+        throw new Error('경로를 찾지 못했습니다.');
+    }
+
+    return data.routes[0];
+}
+
+async function drawRoute() {
+
+    if (busy) return;
+
+    busy = true;
+
+    const button = document.getElementById('drawButton');
+    const status = document.getElementById('status');
+    const ball = document.getElementById('ball');
+
+    button.disabled = true;
+    button.textContent = '코스 뽑는 중...';
+
+    ball.classList.add('shake');
+
+    document.getElementById('result')
+        .style.display = 'none';
+
+    routeLayer.clearLayers();
+
+    if (!useGPS) {
+        start = gwangjuPoints[
+            Math.floor(Math.random() * gwangjuPoints.length)
+        ];
+    }
+
+    const origin = [...start];
+    const target = targetDistance * 1000;
+
+    let best = null;
+    let bestError = Infinity;
+
+    let radius = target * 0.75;
+    let angle = Math.random() * Math.PI * 2;
+
+    try {
+
+        // 공개 서버 과부하 방지를 위해 최대 5회 요청
+        for (let i = 0; i < 5; i++) {
+
+            status.textContent =
+                `러닝 코스 탐색 중... (${i+1}/5)`;
+
+            const destination = randomDestination(
+                origin, radius, angle
+            );
+
+            try {
+                const route = await requestRoute(
+                    origin, destination
+                );
+
+                const error = Math.abs(
+                    route.distance - target
+                );
+
+                if (error < bestError) {
+                    best = route;
+                    bestError = error;
+                }
+
+                // 목표 거리 오차 5% 이내
+                if (error <= target * 0.05) {
+                    break;
+                }
+
+                if (route.distance > 0) {
+                    radius *= Math.max(
+                        0.5,
+                        Math.min(1.5, target / route.distance)
+                    );
+                }
+
+            } catch (error) {
+                angle += Math.PI / 3;
+            }
+
+            await new Promise(
+                resolve => setTimeout(resolve, 1200)
+            );
+        }
+
+        if (!best) {
+            throw new Error('경로 생성 실패');
+        }
+
+        const coordinates = best.geometry.coordinates
+            .map(point => [point[1], point[0]]);
+
+        const line = L.polyline(coordinates, {
+            color: '#82b900',
+            weight: 6,
+            opacity: 0.95
+        }).addTo(routeLayer);
+
+        L.marker(coordinates[0])
+            .addTo(routeLayer)
+            .bindPopup('출발점');
+
+        L.marker(coordinates[coordinates.length - 1])
+            .addTo(routeLayer)
+            .bindPopup('도착점');
+
+        map.fitBounds(line.getBounds(), {
+            padding: [35, 35]
+        });
+
+        const km = best.distance / 1000;
+
+        document.getElementById('routeDistance')
+            .textContent = km.toFixed(2) + ' km';
+
+        document.getElementById('routeTime')
+            .textContent = Math.max(
+                1, Math.round(km * 7)
+            ) + '분';
+
+        const names = [
+            '도심 탐험 코스',
+            '운명의 러닝 코스',
+            '새로운 길 발견',
+            '랜덤 어드벤처'
+        ];
+
+        document.getElementById('routeName')
+            .textContent = names[
+                Math.floor(Math.random() * names.length)
+            ];
+
+        document.getElementById('result')
+            .style.display = 'block';
+
+        status.textContent =
+            bestError <= target * 0.05
+            ? '🎉 새로운 러닝 코스 획득!'
+            : '목표 거리와 차이가 있는 가장 가까운 코스입니다.';
+
+    } catch (error) {
+
+        status.textContent =
+            '경로를 생성하지 못했습니다. 다시 시도해 주세요.';
+
+    } finally {
+
+        busy = false;
+        button.disabled = false;
+        button.textContent = '⤨ 다시 뽑기';
+        ball.classList.remove('shake');
+    }
+}
+
+</script>
+</body>
+</html>
